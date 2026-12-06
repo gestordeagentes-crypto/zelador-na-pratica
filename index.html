@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14202B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Zelador na Prática — protótipo</title>
+<style>
+:root{--bg:#EEF2F5;--card:#fff;--ink:#14202B;--mut:#55636F;--line:#D3DBE2;--acc:#F2B705;--onacc:#14202B;--red:#B3261E;--redbg:#FCE8E6;--grn:#1B7A4A;--blu:#1F5F8B;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F171E;--card:#18232C;--ink:#EAF0F4;--mut:#9AA9B5;--line:#2C3B47;--redbg:#3A1C1A;--red:#FF8A80;--grn:#5FD08F;--blu:#7CB7E3;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F171E;--card:#18232C;--ink:#EAF0F4;--mut:#9AA9B5;--line:#2C3B47;--redbg:#3A1C1A;--red:#FF8A80;--grn:#5FD08F;--blu:#7CB7E3;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:400 17px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
+.top{padding:14px 18px 10px}
+.top h1{margin:0;font-size:22px;line-height:1.2}
+.top p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.proto{background:var(--acc);color:var(--onacc);font-size:13px;padding:6px 18px}
+main{flex:1;overflow:auto;padding:6px 14px 20px;max-width:640px;width:100%;margin:0 auto}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav button{flex:1;padding:12px 4px;border:0;background:none;color:var(--mut);font:700 14px inherit;font-family:inherit;min-height:56px;border-top:4px solid transparent;cursor:pointer}
+nav button[aria-current="true"]{color:var(--ink);border-top-color:var(--acc)}
+button,input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
+h2{font-size:20px;margin:14px 0 4px}
+.mut{color:var(--mut);font-size:14px}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--grn)}
+.task{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border:0}
+.chk{width:34px;height:34px;flex:none;border:2px solid var(--ink);border-radius:8px;background:none;cursor:pointer;font-size:20px;line-height:1}
+.task.on .chk{background:var(--grn);border-color:var(--grn);color:#fff}
+.task.on .tt{text-decoration:line-through;color:var(--mut)}
+.tx{flex:1}
+.x{border:0;background:none;color:var(--mut);font-size:22px;padding:6px;cursor:pointer}
+.btn{display:inline-block;border:2px solid var(--ink);background:var(--card);border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer;min-height:48px}
+.btn.p{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.btn.s{padding:7px 12px;min-height:40px;font-size:14px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--mut);border-radius:8px;background:var(--bg)}
+textarea{min-height:80px}
+.row{display:flex;gap:8px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;border:2px solid currentColor}
+.st0{color:var(--red)}.st1{color:var(--blu)}.st2{color:var(--grn)}
+.emerg{background:var(--redbg);border:2px solid var(--red);border-radius:10px;padding:12px 14px;margin:10px 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+summary{padding:14px;font-weight:700;cursor:pointer;min-height:48px}
+details ul{margin:0;padding:0 18px 14px 36px}
+details li{margin:4px 0}
+.empty{text-align:center;color:var(--mut);padding:24px 8px}
+.th{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ph{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.pb{border:0;background:none;padding:0;cursor:pointer}
+.zm{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);border:0;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:center;cursor:pointer}
+.zm img{max-width:100%;max-height:100%;object-fit:contain}
+.ask{margin-top:8px;padding:10px;border:2px solid var(--acc);border-radius:8px}
+.ask .row{margin-top:8px}
+.days{display:flex;flex-wrap:wrap;gap:6px}
+.days label{display:flex;align-items:center;gap:6px;margin:0;font-weight:400;border:1px solid var(--mut);border-radius:8px;padding:8px 10px;min-height:44px}
+.days input{width:auto}
+</style>
+</head>
+<body>
+<div class="top"><h1>Zelador na Prática</h1><p id="dia"></p></div>
+<div class="proto" id="pr"></div>
+<main id="v"></main>
+<nav id="nav">
+  <button data-t="rotina">Minha rotina</button>
+  <button data-t="occ">Ocorrências</button>
+  <button data-t="rot">O que fazer</button>
+</nav>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hoje=()=>new Date().toISOString().slice(0,10);
+const DEF={tasks:[
+ {id:1,t:"Verificar as condições dos halls e corredores",h:"07:30"},
+ {id:2,t:"Inspecionar casa de bombas visualmente",h:"08:00"},
+ {id:3,t:"Acompanhar equipe de limpeza",h:"09:00"},
+ {id:4,t:"Verificar iluminação das áreas comuns",h:"10:30"},
+ {id:5,t:"Acompanhar serviço de manutenção programado",h:"14:00"}],done:{},occ:[]};
+let S;
+try{S=JSON.parse(localStorage.getItem("zp1"))||DEF}catch(e){S=DEF}
+const save=()=>{try{localStorage.setItem("zp1",JSON.stringify(S))}catch(e){}};
+const DEFW={2:[1,3,5],4:[2,4],5:[1,2,3,4,5]};
+S.tasks.forEach(t=>{if(t.w===undefined&&DEFW[t.id])t.w=DEFW[t.id]});
+const DN=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const dias=w=>(!w||w.length===7)?"todos os dias":w.map(i=>DN[i]).join(", ");
+const idade=o=>Math.floor((Date.now()-new Date(o.at))/864e5);
+let tab="rotina",form=false,rel=null,pre=null,draft=[],zoom=null,cdel=null,ask=null;
+let db=null;const PH={};
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open("zp",1);r.onupgradeneeded=()=>r.result.createObjectStore("ph");r.onsuccess=()=>{db=r.result;try{const c=db.transaction("ph").objectStore("ph").openCursor();c.onsuccess=()=>{const k=c.result;if(k){PH[k.key]=k.value;k.continue()}else res()};c.onerror=()=>res()}catch(e){res()}};r.onerror=()=>res()}catch(e){res()}})}
+function putPh(id,v){PH[id]=v;try{db.transaction("ph","readwrite").objectStore("ph").put(v,id)}catch(e){}}
+function delPh(id){delete PH[id];try{db.transaction("ph","readwrite").objectStore("ph").delete(id)}catch(e){}}
+function shrink(file){return new Promise(res=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const s=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.7))};im.onerror=()=>res(null);im.src=u})}
+function thumbs(){return draft.map(i=>PH[i]?`<div><img class="ph" src="${PH[i]}" alt="Foto anexada"><button class="btn s" data-a="rmph" data-id="${i}">Remover</button></div>`:"").join("")}
+const ST=["Pendente","Em andamento","Concluída"];
+const fmt=iso=>new Date(iso).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+$("#dia").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+
+function rotina(){
+  const d=S.done[hoje()]||[];
+  const wd=new Date().getDay(),ab=S.occ.filter(o=>o.s!==2),old=ab.filter(o=>idade(o)>=2).length;
+  const ts=[...S.tasks].filter(t=>!t.w||t.w.includes(wd)).sort((a,b)=>a.h.localeCompare(b.h));
+  const n=ts.filter(t=>d.includes(t.id)).length;
+  return `<h2>Atividades de hoje</h2>
+  <div class="card"><b>${n}/${ts.length} concluídas</b>
+  <div class="bar"><i style="width:${ts.length?n/ts.length*100:0}%"></i></div>
+  <div class="mut">Rotina de exemplo. Ajuste para a realidade do seu condomínio.</div></div>
+  ${ab.length?`<div class="card" style="border:2px solid var(--red)"><b>${ab.length} ocorrência${ab.length>1?"s":""} em aberto</b>${old?`<div class="mut">${old} há 2 dias ou mais</div>`:""}<p><button class="btn s" data-a="goocc">Ver ocorrências</button></p></div>`:""}
+  <div class="card">${ts.length?ts.map(t=>`<div class="task ${d.includes(t.id)?"on":""}">
+   <button class="chk" data-a="tog" data-id="${t.id}" aria-label="Marcar como feita">${d.includes(t.id)?"✓":""}</button>
+   <div class="tx"><span class="tt">${esc(t.t)}</span><div class="mut">${esc(t.h)} · ${dias(t.w)}</div>${ask===t.id?`<div class="ask"><b>Encontrou algum problema?</b><div class="row"><button class="btn s" data-a="askno">Não</button><button class="btn s p" data-a="askyes" data-id="${t.id}">Sim, registrar</button></div></div>`:""}</div>
+   <button class="x" data-a="del" data-id="${t.id}" aria-label="Remover atividade">×</button></div>`).join(""):`<div class="empty">Nenhuma atividade programada para hoje. Adicione abaixo.</div>`}</div>
+  <div class="card"><b>Adicionar atividade</b>
+   <label for="nt">O que fazer</label><input id="nt">
+   <label for="nh">Horário</label><input id="nh" type="time" value="08:00">
+   <div class="mut" style="margin-top:12px"><b>Dias da semana</b> (sem seleção = todos os dias)</div>
+   <div class="days">${DN.map((n,i)=>`<label><input type="checkbox" class="nd" value="${i}" ${i>0&&i<6?"checked":""}>${n}</label>`).join("")}</div>
+   <p><button class="btn p" data-a="add">Adicionar</button></p></div>`;
+}
+
+function occ(){
+  const p=pre||{};const ab=S.occ.filter(o=>o.s!==2),old=ab.filter(o=>idade(o)>=2).length;
+  const resumo=ab.length&&!form?`<div class="card"><b>${ab.length} em aberto</b>${old?` · <b class="st0">${old} há 2 dias ou mais</b>`:""}</div>`:"";
+  const f=form?`<div class="card"><b>Nova ocorrência</b>
+   <label for="fl">Local</label><input id="fl" value="${esc(p.l||"")}" placeholder="Ex.: garagem, 2º subsolo">
+   <label for="fp">Problema</label><input id="fp" value="${esc(p.p||"")}" placeholder="Ex.: infiltração no teto">
+   <label for="fd">O que você encontrou</label><textarea id="fd">${esc(p.d||"")}</textarea>
+   <label for="fv">Providência inicial</label><textarea id="fv"></textarea>
+   <label for="fo">Fotos</label><input id="fo" type="file" accept="image/*" multiple>
+   <div id="thumbs" class="th">${thumbs()}</div>
+   <label for="fc">Quem foi comunicado</label><input id="fc" placeholder="Ex.: gerente, síndico">
+   <label for="fs">Situação</label><select id="fs">${ST.map((s,i)=>`<option value="${i}">${s}</option>`).join("")}</select>
+   <p class="mut">Data e horário são registrados automaticamente.</p>
+   <div class="row"><button class="btn p" data-a="saveocc">Salvar ocorrência</button><button class="btn" data-a="cancel">Cancelar</button></div></div>`
+   :`<p><button class="btn p" data-a="new">Registrar ocorrência</button> <button class="btn" data-a="rel">Gerar relatório</button></p>`;
+  const r=rel!==null?`<div class="card"><b>Relatório para o gerente ou síndico</b>
+   <label for="rt">Selecione e copie o texto</label><textarea id="rt" style="min-height:220px" readonly>${esc(rel)}</textarea>
+   <p><button class="btn s" data-a="closerel">Fechar</button></p></div>`:"";
+  const l=[...S.occ].sort((a,b)=>(a.s===2)-(b.s===2)||(a.s===2?new Date(b.at)-new Date(a.at):new Date(a.at)-new Date(b.at))).map(o=>`<div class="card" ${o.s!==2&&idade(o)>=2?'style="border:2px solid var(--red)"':""}><b>${esc(o.p)}</b> <span class="tag st${o.s}">${ST[o.s]}</span>
+   <div class="mut">${esc(o.l)} · ${fmt(o.at)}${o.s!==2&&idade(o)>=1?` · <b class="${idade(o)>=2?"st0":""}">aberta há ${idade(o)} dia${idade(o)>1?"s":""}</b>`:""}</div>
+   ${o.d?`<p>${esc(o.d)}</p>`:""}
+   ${o.v?`<div class="mut">Providência: ${esc(o.v)}</div>`:""}
+   ${(o.f||[]).some(i=>PH[i])?`<div class="th">${o.f.map(i=>PH[i]?`<button class="pb" data-a="zoom" data-id="${i}" aria-label="Ampliar foto"><img class="ph" src="${PH[i]}" alt="Foto da ocorrência"></button>`:"").join("")}</div>`:""}
+   ${o.c?`<div class="mut">Comunicado: ${esc(o.c)}</div>`:""}
+   <p><button class="btn s" data-a="next" data-id="${o.id}">Mudar situação</button> <button class="btn s" data-a="delocc" data-id="${o.id}">${cdel===o.id?"Toque de novo para excluir":"Excluir"}</button></p></div>`).join("");
+  return `<h2>Ocorrências</h2>${zoom&&PH[zoom]?`<button class="zm" data-a="unzoom" aria-label="Fechar foto"><img src="${PH[zoom]}" alt="Foto ampliada"></button>`:""}${f}${r}${resumo}${S.occ.length?l:(form?"":`<div class="empty">Nenhuma ocorrência registrada ainda.</div>`)}`;
+}
+
+function rot(){
+  return `<h2>O que fazer quando acontece um problema</h2>
+  <div class="emerg"><b>Risco à vida?</b> Ligue primeiro para os Bombeiros (193) ou SAMU (192). Depois siga o roteiro.</div>
+  <div class="card"><b>Vazamento de água</b><div class="mut">Roteiro de resposta. Não é diagnóstico técnico nem autorização para reparo.</div></div>
+  <details open><summary>1. O que precisa ser observado?</summary><ul>
+   <li>De onde a água sai e se é contínua ou só gotejamento.</li>
+   <li>Qual área está molhada ou atingida.</li>
+   <li>Se há água perto de tomadas, quadros elétricos ou elevador.</li></ul></details>
+  <details><summary>2. Existe algum risco imediato?</summary><ul>
+   <li>Água em contato com instalação elétrica.</li>
+   <li>Piso escorregadio em local de passagem.</li>
+   <li>Teto ou forro com aparência de que pode cair.</li>
+   <li>Pessoas ou veículos passando pela área.</li></ul></details>
+  <details><summary>3. Como proteger e sinalizar o local?</summary><ul>
+   <li>Isole a área com o material de sinalização disponível no condomínio.</li>
+   <li>Avise quem circula pelo local.</li>
+   <li>Não toque em instalação elétrica molhada.</li>
+   <li>Só mexa em registros ou válvulas se o condomínio autorizou e treinou você para isso.</li></ul></details>
+  <details><summary>4. Quem precisa ser comunicado?</summary><ul>
+   <li>Quem o condomínio definiu para receber esse aviso (gerente, síndico, administradora).</li>
+   <li>Informe local, o que viu e se há risco.</li></ul></details>
+  <details><summary>5. O que deve ser registrado?</summary><ul>
+   <li>Local, data e horário.</li>
+   <li>Descrição do que encontrou.</li>
+   <li>O que você fez e quem avisou.</li></ul>
+   <p style="padding:0 14px 14px"><button class="btn p" data-a="fromrot">Registrar este vazamento</button></p></details>
+  <details><summary>6. Qual profissional deve ser acionado?</summary><ul>
+   <li>Quem aciona o profissional é definido pela gestão do condomínio.</li>
+   <li>Seu papel é observar, proteger, comunicar e registrar.</li></ul></details>
+  <p class="mut">Texto de exemplo para teste de uso. Ainda sem revisão técnica e jurídica. Não use como orientação oficial.</p>`;
+}
+
+function render(){
+  $("#v").innerHTML={rotina,occ,rot}[tab]();
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.t===tab));
+  const nb=S.occ.filter(o=>o.s!==2).length;document.querySelector('nav [data-t="occ"]').textContent="Ocorrências"+(nb?" ("+nb+")":"");
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.t){tab=b.dataset.t;render();$("#v").scrollTop=0;return}
+  const a=b.dataset.a,id=+b.dataset.id;if(!a)return;
+  if(a==="tog"){const k=hoje();let d=S.done[k]||[];const was=d.includes(id);S.done[k]=was?d.filter(x=>x!==id):[...d,id];ask=was?null:id}
+  if(a==="askno"){ask=null}
+  if(a==="askyes"){const t=S.tasks.find(x=>x.id===id);ask=null;tab="occ";form=true;draft=[];pre={d:"Encontrado durante: "+t.t+"."};$("#v").scrollTop=0}
+  if(a==="goocc"){tab="occ";$("#v").scrollTop=0}
+  if(a==="del"){S.tasks=S.tasks.filter(t=>t.id!==id)}
+  if(a==="add"){const t=$("#nt").value.trim();if(!t){$("#nt").focus();return}const w=[...document.querySelectorAll(".nd:checked")].map(x=>+x.value);S.tasks.push({id:Date.now(),t,h:$("#nh").value||"08:00",w:w.length?w:[0,1,2,3,4,5,6]})}
+  if(a==="new"){form=true;pre=null;draft=[]}
+  if(a==="cancel"){draft.forEach(delPh);draft=[];form=false;pre=null}
+  if(a==="saveocc"){const p=$("#fp").value.trim(),l=$("#fl").value.trim();if(!p||!l){(!l?$("#fl"):$("#fp")).focus();return}
+    S.occ.push({id:Date.now(),l,p,d:$("#fd").value.trim(),v:$("#fv").value.trim(),c:$("#fc").value.trim(),s:+$("#fs").value,f:draft,at:new Date().toISOString()});draft=[];form=false;pre=null}
+  if(a==="next"){const o=S.occ.find(x=>x.id===id);o.s=(o.s+1)%3}
+  if(a==="delocc"){if(cdel!==id){cdel=id;render();return}cdel=null;(S.occ.find(x=>x.id===id).f||[]).forEach(delPh);S.occ=S.occ.filter(x=>x.id!==id)}
+  if(a==="rel"){rel=S.occ.length?"RELATÓRIO DE OCORRÊNCIAS\n\n"+S.occ.map((o,i)=>`${i+1}. ${o.p}\nLocal: ${o.l}\nData: ${fmt(o.at)}\nSituação: ${ST[o.s]}\n${o.d?"Descrição: "+o.d+"\n":""}${o.v?"Providência: "+o.v+"\n":""}${o.c?"Comunicado: "+o.c+"\n":""}${(o.f||[]).length?"Fotos anexadas: "+o.f.length+" (ver no aplicativo)\n":""}`).join("\n"):"Nenhuma ocorrência registrada."}
+  if(a==="closerel"){rel=null}
+  if(a==="rmph"){draft=draft.filter(x=>x!==id);delPh(id);$("#thumbs").innerHTML=thumbs();return}
+  if(a==="zoom"){zoom=id;render();return}
+  if(a==="unzoom"){zoom=null;render();return}
+  if(a==="fromrot"){tab="occ";form=true;pre={p:"Vazamento de água",d:"Vazamento observado. Local e detalhes:"}}
+  save();render();
+});
+document.addEventListener("change",async e=>{
+  if(e.target.id!=="fo")return;
+  if(!db){$("#thumbs").innerHTML='<p class="mut">Este navegador não permite salvar fotos. Registre sem foto.</p>';return}
+  for(const f of e.target.files){const d=await shrink(f);if(!d)continue;const id=Date.now()+Math.floor(Math.random()*1000);putPh(id,d);draft.push(id)}
+  e.target.value="";$("#thumbs").innerHTML=thumbs();
+});
+const pr=()=>{$("#pr").textContent=navigator.onLine?"Protótipo para teste. Dados e fotos ficam só neste aparelho.":"Sem internet. Pode continuar registrando: tudo fica salvo neste aparelho."};
+addEventListener("online",pr);addEventListener("offline",pr);pr();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+render();
+openDB().then(render);
+if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+</script>
+</body>
+</html>
