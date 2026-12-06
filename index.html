@@ -140,7 +140,7 @@ function occ(){
    <label for="fs">Situação</label><select id="fs">${ST.map((s,i)=>`<option value="${i}">${s}</option>`).join("")}</select>
    <p class="mut">Data e horário são registrados automaticamente.</p>
    <div class="row"><button class="btn p" data-a="saveocc">Salvar ocorrência</button><button class="btn" data-a="cancel">Cancelar</button></div></div>`
-   :`<p><button class="btn p" data-a="new">Registrar ocorrência</button> <button class="btn" data-a="rel">Relatório em texto</button> <button class="btn" data-a="relf">Relatório com fotos</button></p>`;
+   :`<p><button class="btn p" data-a="new">Registrar ocorrência</button> <button class="btn" data-a="relpdf">Relatório em PDF</button> <button class="btn" data-a="rel">Relatório em texto</button> <button class="btn" data-a="relf">Arquivo com fotos</button></p>`;
   const r=rel!==null?`<div class="card"><b>Relatório para o gerente ou síndico</b>
    <label for="rt">Selecione e copie o texto</label><textarea id="rt" style="min-height:220px" readonly>${esc(rel)}</textarea>
    <p><button class="btn s" data-a="closerel">Fechar</button></p></div>`:"";
@@ -211,6 +211,7 @@ document.addEventListener("click",e=>{
   if(a==="rel"){rel=S.occ.length?"RELATÓRIO DE OCORRÊNCIAS\n\n"+S.occ.map((o,i)=>`${i+1}. ${o.p}\nLocal: ${o.l}\nData: ${fmt(o.at)}\nSituação: ${ST[o.s]}\n${o.d?"Descrição: "+o.d+"\n":""}${o.v?"Providência: "+o.v+"\n":""}${o.c?"Comunicado: "+o.c+"\n":""}${(o.f||[]).length?"Fotos anexadas: "+o.f.length+" (ver no aplicativo)\n":""}`).join("\n"):"Nenhuma ocorrência registrada."}
   if(a==="closerel"){rel=null}
   if(a==="relf"){relFotos();return}
+  if(a==="relpdf"){relPdf();return}
   if(a==="bkp"){salvarCopia();return}
   if(a==="pickrs"){$("#rs").click();return}
   if(a==="rmph"){draft=draft.filter(x=>x!==id);delPh(id);$("#thumbs").innerHTML=thumbs();return}
@@ -252,13 +253,23 @@ function restaurar(inp){
   }catch(e){msg="Este arquivo não é uma cópia válida do app.";render()}};
   r.readAsText(f);
 }
-async function relFotos(){
-  if(!S.occ.length){msg="Não há ocorrências para o relatório.";render();return}
+function relHtml(){
   const L=[...S.occ].sort((a,b)=>new Date(a.at)-new Date(b.at));
   const ab=L.filter(o=>o.s!==2).length;
   const sec=L.map((o,i)=>`<section><h2>${i+1}. ${esc(o.p)} <span>${ST[o.s]}</span></h2><p class="m">${esc(o.l)} · ${fmt(o.at)}</p>${o.d?`<p>${esc(o.d)}</p>`:""}${o.v?`<p><b>Providência:</b> ${esc(o.v)}</p>`:""}${o.c?`<p><b>Comunicado:</b> ${esc(o.c)}</p>`:""}<div class="f">${(o.f||[]).map(k=>PH[k]?`<img src="${PH[k]}" alt="Foto da ocorrência">`:"").join("")}</div></section>`).join("");
-  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório de ocorrências</title><style>body{font:16px/1.45 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:20px;color:#14202B}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:0 0 4px}h2 span{font-size:13px;border:2px solid #14202B;border-radius:12px;padding:2px 8px;margin-left:6px}section{border-top:2px solid #14202B;padding:14px 0;break-inside:avoid}.m{color:#55636F;margin:0 0 8px}.f{display:flex;flex-wrap:wrap;gap:8px}.f img{width:230px;max-width:100%;border-radius:6px;border:1px solid #ccc}@media print{body{padding:0}}</style></head><body><h1>Relatório de ocorrências</h1><p class="m">Gerado em ${new Date().toLocaleString("pt-BR")} · ${L.length} ocorrência(s), ${ab} em aberto</p>${sec}</body></html>`;
-  msg=await entregar(new Blob([html],{type:"text/html"}),"relatorio-ocorrencias-"+stamp()+".html","text/html","Relatório de ocorrências");render();
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório de ocorrências</title><style>body{font:16px/1.45 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:20px;color:#14202B}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:0 0 4px}h2 span{font-size:13px;border:2px solid #14202B;border-radius:12px;padding:2px 8px;margin-left:6px}section{border-top:2px solid #14202B;padding:14px 0;break-inside:avoid}.m{color:#55636F;margin:0 0 8px}.f{display:flex;flex-wrap:wrap;gap:8px}.f img{width:230px;max-width:100%;border-radius:6px;border:1px solid #ccc}.np button{font:700 16px system-ui,sans-serif;padding:12px 16px;border:2px solid #14202B;border-radius:8px;background:#F2B705;color:#14202B}@media print{body{padding:0}.np{display:none}}</style></head><body><p class="np"><button onclick="window.print()">Imprimir ou salvar como PDF</button></p><h1>Relatório de ocorrências</h1><p class="m">Gerado em ${new Date().toLocaleString("pt-BR")} · ${L.length} ocorrência(s), ${ab} em aberto</p>${sec}</body></html>`;
+}
+async function relFotos(){
+  if(!S.occ.length){msg="Não há ocorrências para o relatório.";render();return}
+  msg=await entregar(new Blob([relHtml()],{type:"text/html"}),"relatorio-ocorrencias-"+stamp()+".html","text/html","Relatório de ocorrências");render();
+}
+function relPdf(){
+  if(!S.occ.length){msg="Não há ocorrências para o relatório.";render();return}
+  const w=window.open("","_blank");
+  if(!w){msg="O navegador bloqueou a nova janela. Toque em Arquivo com fotos e imprima de lá.";render();return}
+  w.document.open();w.document.write(relHtml());w.document.close();
+  msg="Na janela que abriu, escolha Salvar como PDF. Se a tela de impressão não abrir sozinha, toque no botão amarelo.";render();
+  setTimeout(()=>{try{w.focus();w.print()}catch(x){}},800);
 }
 document.addEventListener("change",async e=>{
   if(e.target.id==="rs"){restaurar(e.target);return}
