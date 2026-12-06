@@ -93,7 +93,7 @@ S.tasks.forEach(t=>{if(t.w===undefined&&DEFW[t.id])t.w=DEFW[t.id]});
 const DN=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 const dias=w=>(!w||w.length===7)?"todos os dias":w.map(i=>DN[i]).join(", ");
 const idade=o=>Math.floor((Date.now()-new Date(o.at))/864e5);
-let tab="rotina",form=false,rel=null,pre=null,draft=[],zoom=null,cdel=null,ask=null;
+let tab="rotina",form=false,rel=null,pre=null,draft=[],zoom=null,cdel=null,ask=null,msg="";
 let db=null;const PH={};
 function openDB(){return new Promise(res=>{try{const r=indexedDB.open("zp",1);r.onupgradeneeded=()=>r.result.createObjectStore("ph");r.onsuccess=()=>{db=r.result;try{const c=db.transaction("ph").objectStore("ph").openCursor();c.onsuccess=()=>{const k=c.result;if(k){PH[k.key]=k.value;k.continue()}else res()};c.onerror=()=>res()}catch(e){res()}};r.onerror=()=>res()}catch(e){res()}})}
 function putPh(id,v){PH[id]=v;try{db.transaction("ph","readwrite").objectStore("ph").put(v,id)}catch(e){}}
@@ -140,7 +140,7 @@ function occ(){
    <label for="fs">Situação</label><select id="fs">${ST.map((s,i)=>`<option value="${i}">${s}</option>`).join("")}</select>
    <p class="mut">Data e horário são registrados automaticamente.</p>
    <div class="row"><button class="btn p" data-a="saveocc">Salvar ocorrência</button><button class="btn" data-a="cancel">Cancelar</button></div></div>`
-   :`<p><button class="btn p" data-a="new">Registrar ocorrência</button> <button class="btn" data-a="rel">Gerar relatório</button></p>`;
+   :`<p><button class="btn p" data-a="new">Registrar ocorrência</button> <button class="btn" data-a="rel">Relatório em texto</button> <button class="btn" data-a="relf">Relatório com fotos</button></p>`;
   const r=rel!==null?`<div class="card"><b>Relatório para o gerente ou síndico</b>
    <label for="rt">Selecione e copie o texto</label><textarea id="rt" style="min-height:220px" readonly>${esc(rel)}</textarea>
    <p><button class="btn s" data-a="closerel">Fechar</button></p></div>`:"";
@@ -151,7 +151,7 @@ function occ(){
    ${(o.f||[]).some(i=>PH[i])?`<div class="th">${o.f.map(i=>PH[i]?`<button class="pb" data-a="zoom" data-id="${i}" aria-label="Ampliar foto"><img class="ph" src="${PH[i]}" alt="Foto da ocorrência"></button>`:"").join("")}</div>`:""}
    ${o.c?`<div class="mut">Comunicado: ${esc(o.c)}</div>`:""}
    <p><button class="btn s" data-a="next" data-id="${o.id}">Mudar situação</button> <button class="btn s" data-a="delocc" data-id="${o.id}">${cdel===o.id?"Toque de novo para excluir":"Excluir"}</button></p></div>`).join("");
-  return `<h2>Ocorrências</h2>${zoom&&PH[zoom]?`<button class="zm" data-a="unzoom" aria-label="Fechar foto"><img src="${PH[zoom]}" alt="Foto ampliada"></button>`:""}${f}${r}${resumo}${S.occ.length?l:(form?"":`<div class="empty">Nenhuma ocorrência registrada ainda.</div>`)}`;
+  return `<h2>Ocorrências</h2>${zoom&&PH[zoom]?`<button class="zm" data-a="unzoom" aria-label="Fechar foto"><img src="${PH[zoom]}" alt="Foto ampliada"></button>`:""}${f}${r}${resumo}${S.occ.length?l:(form?"":`<div class="empty">Nenhuma ocorrência registrada ainda.</div>`)}${form?"":bkp()}`;
 }
 
 function rot(){
@@ -194,7 +194,7 @@ function render(){
 
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.t){tab=b.dataset.t;render();$("#v").scrollTop=0;return}
+  if(b.dataset.t){tab=b.dataset.t;msg="";render();$("#v").scrollTop=0;return}
   const a=b.dataset.a,id=+b.dataset.id;if(!a)return;
   if(a==="tog"){const k=hoje();let d=S.done[k]||[];const was=d.includes(id);S.done[k]=was?d.filter(x=>x!==id):[...d,id];ask=was?null:id}
   if(a==="askno"){ask=null}
@@ -210,13 +210,58 @@ document.addEventListener("click",e=>{
   if(a==="delocc"){if(cdel!==id){cdel=id;render();return}cdel=null;(S.occ.find(x=>x.id===id).f||[]).forEach(delPh);S.occ=S.occ.filter(x=>x.id!==id)}
   if(a==="rel"){rel=S.occ.length?"RELATÓRIO DE OCORRÊNCIAS\n\n"+S.occ.map((o,i)=>`${i+1}. ${o.p}\nLocal: ${o.l}\nData: ${fmt(o.at)}\nSituação: ${ST[o.s]}\n${o.d?"Descrição: "+o.d+"\n":""}${o.v?"Providência: "+o.v+"\n":""}${o.c?"Comunicado: "+o.c+"\n":""}${(o.f||[]).length?"Fotos anexadas: "+o.f.length+" (ver no aplicativo)\n":""}`).join("\n"):"Nenhuma ocorrência registrada."}
   if(a==="closerel"){rel=null}
+  if(a==="relf"){relFotos();return}
+  if(a==="bkp"){salvarCopia();return}
+  if(a==="pickrs"){$("#rs").click();return}
   if(a==="rmph"){draft=draft.filter(x=>x!==id);delPh(id);$("#thumbs").innerHTML=thumbs();return}
   if(a==="zoom"){zoom=id;render();return}
   if(a==="unzoom"){zoom=null;render();return}
   if(a==="fromrot"){tab="occ";form=true;pre={p:"Vazamento de água",d:"Vazamento observado. Local e detalhes:"}}
   save();render();
 });
+
+function bkp(){return `<div class="card"><b>Cópia de segurança</b>
+ <p class="mut">Seus registros e fotos ficam só neste aparelho. Salve uma cópia de vez em quando e guarde fora do celular (e-mail, WhatsApp ou nuvem).</p>
+ <div class="row"><button class="btn s" data-a="bkp">Salvar cópia</button><button class="btn s" data-a="pickrs">Restaurar cópia</button></div>
+ <input id="rs" type="file" accept=".json,application/json" style="display:none">
+ ${msg?`<p role="status"><b>${esc(msg)}</b></p>`:""}</div>`}
+function baixar(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+async function entregar(blob,name,type,titulo){
+  const f=new File([blob],name,{type});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:titulo});return "Pronto. Escolha para onde enviar."}}
+  catch(e){if(e&&e.name==="AbortError")return "Envio cancelado."}
+  baixar(blob,name);return "Arquivo salvo na pasta de downloads do aparelho."
+}
+const stamp=()=>new Date().toISOString().slice(0,10);
+async function salvarCopia(){
+  const ph={};Object.keys(PH).forEach(k=>{ph[k]=PH[k]});
+  const blob=new Blob([JSON.stringify({app:"zelador-na-pratica",v:1,em:new Date().toISOString(),S,ph})],{type:"application/json"});
+  msg=await entregar(blob,"zelador-copia-"+stamp()+".json","application/json","Cópia de segurança");render();
+}
+function restaurar(inp){
+  const f=inp.files[0];inp.value="";if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const d=JSON.parse(r.result);
+    if(d.app!=="zelador-na-pratica"||!d.S||!Array.isArray(d.S.tasks)||!Array.isArray(d.S.occ))throw 0;
+    if(!confirm("Restaurar esta cópia vai substituir os registros e fotos atuais deste aparelho. Continuar?"))return;
+    Object.keys(PH).forEach(k=>delPh(+k));
+    S={tasks:d.S.tasks,done:d.S.done||{},occ:d.S.occ};
+    Object.entries(d.ph||{}).forEach(([k,v])=>{if(typeof v==="string"&&v.startsWith("data:image/"))putPh(+k,v)});
+    save();msg="Cópia restaurada: "+S.occ.length+" ocorrência(s).";render();
+  }catch(e){msg="Este arquivo não é uma cópia válida do app.";render()}};
+  r.readAsText(f);
+}
+async function relFotos(){
+  if(!S.occ.length){msg="Não há ocorrências para o relatório.";render();return}
+  const L=[...S.occ].sort((a,b)=>new Date(a.at)-new Date(b.at));
+  const ab=L.filter(o=>o.s!==2).length;
+  const sec=L.map((o,i)=>`<section><h2>${i+1}. ${esc(o.p)} <span>${ST[o.s]}</span></h2><p class="m">${esc(o.l)} · ${fmt(o.at)}</p>${o.d?`<p>${esc(o.d)}</p>`:""}${o.v?`<p><b>Providência:</b> ${esc(o.v)}</p>`:""}${o.c?`<p><b>Comunicado:</b> ${esc(o.c)}</p>`:""}<div class="f">${(o.f||[]).map(k=>PH[k]?`<img src="${PH[k]}" alt="Foto da ocorrência">`:"").join("")}</div></section>`).join("");
+  const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório de ocorrências</title><style>body{font:16px/1.45 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:20px;color:#14202B}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:0 0 4px}h2 span{font-size:13px;border:2px solid #14202B;border-radius:12px;padding:2px 8px;margin-left:6px}section{border-top:2px solid #14202B;padding:14px 0;break-inside:avoid}.m{color:#55636F;margin:0 0 8px}.f{display:flex;flex-wrap:wrap;gap:8px}.f img{width:230px;max-width:100%;border-radius:6px;border:1px solid #ccc}@media print{body{padding:0}}</style></head><body><h1>Relatório de ocorrências</h1><p class="m">Gerado em ${new Date().toLocaleString("pt-BR")} · ${L.length} ocorrência(s), ${ab} em aberto</p>${sec}</body></html>`;
+  msg=await entregar(new Blob([html],{type:"text/html"}),"relatorio-ocorrencias-"+stamp()+".html","text/html","Relatório de ocorrências");render();
+}
 document.addEventListener("change",async e=>{
+  if(e.target.id==="rs"){restaurar(e.target);return}
   if(e.target.id!=="fo")return;
   if(!db){$("#thumbs").innerHTML='<p class="mut">Este navegador não permite salvar fotos. Registre sem foto.</p>';return}
   for(const f of e.target.files){const d=await shrink(f);if(!d)continue;const id=Date.now()+Math.floor(Math.random()*1000);putPh(id,d);draft.push(id)}
